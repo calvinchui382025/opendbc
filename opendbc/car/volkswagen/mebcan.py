@@ -3,7 +3,7 @@ from types import SimpleNamespace
 from opendbc.can import CANDefine
 from opendbc.car import Bus, structs
 from opendbc.car.volkswagen.mebutils import map_speed_to_acc_tempolimit
-from opendbc.car.volkswagen.values import DBC, VolkswagenFlags
+from opendbc.car.volkswagen.values import CAR, DBC, VolkswagenFlags
 from opendbc.car.volkswagen.speed_limit_manager import PSD_TYPE_CURV_SPEED
 from opendbc.car.common.conversions import Conversions as CV
 
@@ -109,6 +109,10 @@ def create_lka_hud_control(packer, bus, CP, ldw_stock_values, lat_active, steeri
     "LDW_Lernmodus_rechts": 3 + display_mode if hud_control.rightLaneDepart else 1 + hud_control.rightLaneVisible + display_mode,
     "LDW_Texte": hud_alert,
   })
+  # Display only: keep departure warnings visible when normal lane guidance is inactive.
+  if CP.carFingerprint == CAR.AUDI_A3_MK4 and not lat_active:
+    values["LDW_Lernmodus_links"] = 3 if hud_control.leftLaneDepart else 0
+    values["LDW_Lernmodus_rechts"] = 3 if hud_control.rightLaneDepart else 0
   return packer.make_can_msg("LDW_02", bus, values)
 
 
