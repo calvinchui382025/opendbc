@@ -261,6 +261,7 @@ class VolkswagenFlags(IntFlag):
   STOCK_VZE_PRESENT         = 2 ** 15
   CLUSTER_NO_TA_LANES       = 2 ** 16
   HAS_BSM                   = 2 ** 18  # blind spot monitoring
+  EA_STATUS_OPTIONAL        = 2 ** 19  # RS3 camera harness with no EA messages at startup
 
   # Static flags
   PQ           = 2 ** 1

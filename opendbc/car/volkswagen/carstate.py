@@ -303,7 +303,10 @@ class CarState(CarStateBase, MadsCarState):
     # VW Emergency Assist status tracking and mitigation
     self.eps_stock_values = pt_cp.vl["LH_EPS_03"]
     self.klr_stock_values = pt_cp.vl["KLR_01"] if self.CP.flags & VolkswagenFlags.STOCK_KLR_PRESENT else {}
-    ret.carFaultedNonCritical = cam_cp.vl["EA_01"]["EA_Funktionsstatus"] in (3, 4, 5, 6) # emergency assist always present also if not coded
+    ret.carFaultedNonCritical = cam_cp.vl["EA_01"]["EA_Funktionsstatus"] in (3, 4, 5, 6)
+    if self.CP.flags & VolkswagenFlags.EA_STATUS_OPTIONAL:
+      ea_status = cam_cp.message_states[0x1A4]
+      ea_status.ignore_alive = not ea_status.first_seen_nanos
 
     # Update gas, brakes, and gearshift.
     #ret.gasPressed   = pt_cp.vl["Motor_54"]["Accelerator_Pressure"] > 0 # MQBevo offset is not reliable (fluctuation or different statically in small range)
@@ -617,7 +620,7 @@ class CarState(CarStateBase, MadsCarState):
       if not (CP.flags & VolkswagenFlags.DISABLE_RADAR):
         pt_messages.append(("AWV_03", 1)) # Front Collision Detection (1 Hz when inactive, 50 Hz when active)
       
-    cam_messages = []
+    cam_messages = [("EA_01", 0)] if CP.flags & VolkswagenFlags.EA_STATUS_OPTIONAL else []
     if CP.networkLocation == NetworkLocation.gateway:
       if not (CP.flags & VolkswagenFlags.DISABLE_RADAR):
         cam_messages.append(("AWV_03", 1)) # Front Collision Detection (1 Hz when inactive, 50 Hz when active)

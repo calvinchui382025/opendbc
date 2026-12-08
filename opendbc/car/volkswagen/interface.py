@@ -90,6 +90,8 @@ class CarInterface(CarInterfaceBase):
 
       if all(msg in fingerprint[2] for msg in (0x1A4, 0x1F0)):  # EA_01, EA_02
         ret.flags |= VolkswagenFlags.STOCK_EA_PRESENT.value
+      elif candidate == CAR.AUDI_A3_MK4 and ret.networkLocation == NetworkLocation.fwdCamera and {0x1A4, 0x1F0}.isdisjoint(fingerprint[2]):
+        ret.flags |= VolkswagenFlags.EA_STATUS_OPTIONAL.value
 
       if 0x12DD54A7 in fingerprint[2]:  # VZE_04
         ret.flags |= VolkswagenFlags.STOCK_VZE_PRESENT.value
