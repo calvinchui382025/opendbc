@@ -3,10 +3,11 @@ from collections import deque
 from types import SimpleNamespace
 from unittest.mock import patch
 
+from opendbc.can import CANPacker
 from opendbc.car import Bus
 from opendbc.car.volkswagen.carstate import CarState
 from opendbc.car.volkswagen.interface import CarInterface
-from opendbc.car.volkswagen.values import CAR
+from opendbc.car.volkswagen.values import CAR, DBC
 
 
 class TestHcaStatusWatchdog(unittest.TestCase):
@@ -69,3 +70,20 @@ class TestHcaStatusWatchdog(unittest.TestCase):
       moving, _, _ = ci.update([])
       self.assertFalse(moving.standstill)
       self.assertFalse(watchdog.call_args.kwargs['standstill'])
+
+  def test_rs3_rack_telemetry_uses_last_received_qfk_sample(self):
+    platform = CAR.AUDI_A3_MK4
+    fingerprint = {bus: {} for bus in range(4)}
+    cp = CarInterface.get_params(platform, fingerprint, [], False, False, False)
+    ci = CarInterface(cp, CarInterface.get_params_sp(cp, platform, fingerprint, [], False, False, False),
+                      CarInterface.get_params_ic(cp, platform, fingerprint, [], False, False, False))
+    packer = CANPacker(DBC[platform][Bus.pt])
+    _, _, initial = ci.update([])
+    self.assertEqual((initial.steeringRackStatus, initial.steeringRackStatusMonoTime), ("", 0))
+    for raw, name in enumerate(("DISABLED", "INITIALIZING", "READY", "FAULT", "ACTIVE", "PREEMPTED", "FAULT", "REJECTED")):
+      timestamp = 1_000_000_000 + raw * 10_000_000
+      frame = packer.make_can_msg("QFK_01", ci.can_parsers[Bus.pt].bus, {"LatCon_HCA_Status": raw})
+      _, _, rack = ci.update([(timestamp, [frame])])
+      self.assertEqual((rack.steeringRackStatus, rack.steeringRackStatusMonoTime), (name, timestamp))
+      _, _, cached = ci.update([(timestamp + 1, [])])
+      self.assertEqual((cached.steeringRackStatus, cached.steeringRackStatusMonoTime), (name, timestamp))

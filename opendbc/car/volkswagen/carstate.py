@@ -4,7 +4,7 @@ from opendbc.can import CANParser
 from opendbc.car import Bus, structs
 from opendbc.car.interfaces import CarStateBase
 from opendbc.car.common.conversions import Conversions as CV
-from opendbc.car.volkswagen.values import DBC, CanBus, NetworkLocation, TransmissionType, GearShifter, \
+from opendbc.car.volkswagen.values import CAR, DBC, CanBus, NetworkLocation, TransmissionType, GearShifter, \
                                                       CarControllerParams, VolkswagenFlags, RADAR_DISABLE_STATE
 from opendbc.car.volkswagen.speed_limit_manager import SpeedLimitManager
 from opendbc.sunnypilot.car.volkswagen.mads import MadsCarState
@@ -295,6 +295,10 @@ class CarState(CarStateBase, MadsCarState):
     drive_mode = ret.gearShifter == GearShifter.drive
     
     hca_status = self.CCP.hca_status_values.get(pt_cp.vl["QFK_01"]["LatCon_HCA_Status"])
+    if self.CP.carFingerprint == CAR.AUDI_A3_MK4:
+      ret_ic.steeringRackStatusMonoTime = pt_cp.ts_nanos["QFK_01"]["LatCon_HCA_Status"]
+      if ret_ic.steeringRackStatusMonoTime:
+        ret_ic.steeringRackStatus = hca_status or ""
     hca_status_fluctuation = False
     if not (self.CP.flags & VolkswagenFlags.STOCK_HCA_PRESENT):
       hca_status_fluctuation = self.update_hca_status_watchdog(hca_status, standstill=ret.standstill)

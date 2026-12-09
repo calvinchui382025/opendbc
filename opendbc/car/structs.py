@@ -173,6 +173,8 @@ class CarStateIC:
   cruiseSpeedLimit: float = auto_field()
   cruiseSpeedLimitPredicative: float = auto_field()
   cruiseSpeedLimitPredicativeType: int = auto_field()
+  steeringRackStatus: str = auto_field()
+  steeringRackStatusMonoTime: int = auto_field()
 
   @auto_dataclass
   class BatteryDetails:
